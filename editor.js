@@ -10,8 +10,8 @@ root.innerHTML='<label>Название блога</label><input id="name" value
 data.posts.map((p,i)=>'<div class="editRow"><b>'+E(p.title)+'</b><br><button data-action="edit" data-i="'+i+'">Изменить</button><button data-action="delete" data-i="'+i+'">Удалить</button></div>').join('')+
 '<button class="primary" data-action="new">Новая публикация</button><h2>Публикация сайта</h2><button class="primary" data-action="export">Скачать ZIP для GitHub</button><button data-action="restore">Загрузить опубликованную версию</button>';
 }
-function edit(i){current=i;let p=data.posts[i]||{title:'',category:'Обзоры',body:'',images:[]};images=[...p.images];
-root.innerHTML='<h2>'+(i<0?'Новая публикация':'Редактирование')+'</h2><label>Заголовок</label><input id="title" value="'+E(p.title)+'"><label>Категория</label><input id="category" value="'+E(p.category)+'"><label>Текст</label><textarea id="body">'+E(p.body)+'</textarea><label>Добавить фотографии</label><input id="photos" type="file" accept="image/*" multiple><div class="preview" id="preview"></div><p><button class="primary" data-action="save">Сохранить статью</button><button data-action="cancel">Отмена</button></p>';
+function edit(i){current=i;let p=data.posts[i]||{title:'',category:'Обзоры',body:'',images:[],date:SiteGen.today()};images=[...p.images];
+root.innerHTML='<h2>'+(i<0?'Новая публикация':'Редактирование')+'</h2><label>Заголовок</label><input id="title" value="'+E(p.title)+'"><label>Категория</label><input id="category" value="'+E(p.category)+'"><label>Дата публикации</label><input id="date" type="date" value="'+E(p.date||SiteGen.today())+'"><label>Текст</label><textarea id="body">'+E(p.body)+'</textarea><label>Добавить фотографии</label><input id="photos" type="file" accept="image/*" multiple><div class="preview" id="preview"></div><p><button class="primary" data-action="save">Сохранить статью</button><button data-action="cancel">Отмена</button></p>';
 preview();document.getElementById('photos').onchange=async e=>{let input=e.target;input.disabled=true;root.querySelector('[data-action=save]').disabled=true;try{let added=await Promise.all(Array.from(input.files).filter(f=>f.type.startsWith('image/')).map(f=>new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)})));images.push(...added);preview()}catch(err){message('Не удалось прочитать фото.')}finally{input.disabled=false;input.value='';root.querySelector('[data-action=save]').disabled=false}};
 }
 function preview(){document.getElementById('preview').innerHTML=images.map((src,i)=>'<div><img src="'+E(src)+'" alt="Фото"><button data-action="remove" data-i="'+i+'">Убрать</button></div>').join('')}
@@ -22,7 +22,7 @@ if(a==='edit')edit(i);
 if(a==='cancel')list();
 if(a==='remove'){images.splice(i,1);preview()}
 if(a==='save'){let title=document.getElementById('title').value.trim(),body=document.getElementById('body').value.trim();if(!title){message('Введите заголовок.');return}
-let p={id:current<0?'post-'+Date.now()+'-'+Math.random().toString(36).slice(2,8):data.posts[current].id,title,body,category:document.getElementById('category').value.trim()||'Обзоры',images:[...images]};
+let p={date:document.getElementById('date').value||SiteGen.today(),id:current<0?'post-'+Date.now()+'-'+Math.random().toString(36).slice(2,8):data.posts[current].id,title,body,category:document.getElementById('category').value.trim()||'Обзоры',images:[...images]};
 if(current<0)data.posts.unshift(p);else data.posts[current]=p;await save();list()}
 if(a==='delete'&&confirm('Удалить статью из черновика?')){data.posts.splice(i,1);await save();list()}
 if(a==='restore'&&confirm('Заменить локальный черновик опубликованной версией?')){data=structuredClone(published);await save();list()}
@@ -84,4 +84,4 @@ chunks.push(h.b,n,b);central.push(ch.b,n);offset+=30+n.length+b.length;centralSi
 let end=header(22);end.w(0,0x06054b50);end.u(8,count);end.u(10,count);end.w(12,centralSize);end.w(16,offset);return new Blob([...chunks,...central,end.b],{type:'application/zip'});
 }
 published=structuredClone(globalThis.BlogContent);data=structuredClone(published);list();
-(async()=>{try{let saved=await draftRead();if(saved){data=saved;list();message('Открыт локальный черновик.')}}catch(e){}})();
+(async()=>{try{let saved=await draftRead();if(saved){data=saved;for(const p of data.posts){if(!p.date)p.date=published.posts.find(x=>x.id===p.id)?.date||SiteGen.today()}list();message('Открыт локальный черновик.')}}catch(e){}})();

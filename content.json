@@ -17,7 +17,8 @@
         "assets/sheregesh-8.jpg",
         "assets/sheregesh-9.jpg",
         "assets/sheregesh-10.jpg"
-      ]
+      ],
+      "date": "2026-12-18"
     },
     {
       "id": "interskol",
@@ -26,7 +27,8 @@
       "category": "Обзоры",
       "images": [
         "assets/interskol-1.jpg"
-      ]
+      ],
+      "date": "2026-12-17"
     },
     {
       "id": "battery",
@@ -35,7 +37,8 @@
       "category": "Аккумуляторы",
       "images": [
         "assets/battery-1.jpg"
-      ]
+      ],
+      "date": "2026-12-15"
     }
   ]
 }
