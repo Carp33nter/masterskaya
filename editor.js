@@ -28,15 +28,50 @@ if(a==='delete'&&confirm('Удалить статью из черновика?')
 if(a==='restore'&&confirm('Заменить локальный черновик опубликованной версией?')){data=structuredClone(published);await save();list()}
 if(a==='export'){b.disabled=true;try{message('Готовлю архив…');await exportZip();message('Архив скачан. Распакуйте его и загрузите содержимое в GitHub.')}catch(err){message('Не удалось подготовить архив: '+err.message)}finally{b.disabled=false}}
 });
-async function bytes(url){let r=await fetch(url);if(!r.ok)throw Error('Не удалось прочитать '+url);return new Uint8Array(await r.arrayBuffer())}
+const progress=document.createElement('progress');
+progress.style.cssText='width:100%;max-width:600px;height:16px;display:none;margin:8px 0';
+progress.setAttribute('aria-label','Подготовка архива');
+statusEl.after(progress);
+async function bytes(url){
+ let last;
+ for(let attempt=0;attempt<2;attempt++){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  try{let r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return new Uint8Array(await r.arrayBuffer())}
+  catch(e){last=e;if(url.startsWith('data:'))break}
+  finally{clearTimeout(timer)}
+ }
+ throw Error('Не удалось загрузить файл '+(url.startsWith('data:')?'фотографии':url)+' — '+(last?.name==='AbortError'?'время ожидания истекло':last?.message||'ошибка сети'));
+}
 async function exportZip(){
-let copy=structuredClone(data),files={};
-for(const p of copy.posts){for(let i=0;i<p.images.length;i++){let src=p.images[i],mime=src.startsWith('data:')?src.slice(5,src.indexOf(';')):'';
-let ext=mime==='image/png'?'png':mime==='image/webp'?'webp':mime==='image/gif'?'gif':(src.match(/\.(jpg|jpeg|png|webp|gif)(?:$|\?)/i)||[])[1]||'jpg';
-let path='assets/'+p.id+'-'+(i+1)+'.'+ext;files[path]=await bytes(src);p.images[i]=path;}}
-for(const f of ['site.css','sitegen.js','editor.html','editor.js'])files[f]=await bytes(f);
-files['content.json']=JSON.stringify(copy,null,2);files['content.js']='globalThis.BlogContent='+JSON.stringify(copy)+';';Object.assign(files,SiteGen.build(copy));
-let blob=zip(files),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='masterskaya-blog.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ let copy=structuredClone(data),files={},jobs=[];
+ for(const p of copy.posts){for(let i=0;i<p.images.length;i++){
+  let src=p.images[i],mime=src.startsWith('data:')?src.slice(5,src.indexOf(';')):'';
+  let ext=mime==='image/png'?'png':mime==='image/webp'?'webp':mime==='image/gif'?'gif':(src.match(/\.(jpg|jpeg|png|webp|gif)(?:$|\?)/i)||[])[1]||'jpg';
+  let path='assets/'+p.id+'-'+(i+1)+'.'+ext;
+  jobs.push({src,path});p.images[i]=path;
+ }}
+ for(const f of ['site.css','sitegen.js','editor.html','editor.js'])jobs.push({src:f,path:f});
+ let next=0,done=0,failure=null;
+ progress.max=jobs.length||1;progress.value=0;progress.style.display='block';
+ message('Загрузка файлов: 0 из '+jobs.length);
+ try{
+  async function worker(){
+   while(!failure){
+    let i=next++;if(i>=jobs.length)return;
+    let job=jobs[i];
+    try{files[job.path]=await bytes(job.src);done++;progress.value=done;message('Загрузка файлов: '+done+' из '+jobs.length)}
+    catch(e){failure=e;return}
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(6,jobs.length)},()=>worker()));
+  if(failure)throw failure;
+  files['content.json']=JSON.stringify(copy,null,2);
+  files['content.js']='globalThis.BlogContent='+JSON.stringify(copy)+';';
+  Object.assign(files,SiteGen.build(copy));
+  message('Собираю ZIP…');await new Promise(resolve=>setTimeout(resolve,30));
+  let blob=zip(files),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='masterskaya-blog.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ }finally{progress.style.display='none'}
 }
 function zip(files){
 const enc=new TextEncoder(),chunks=[],central=[];let offset=0,centralSize=0,count=0;
