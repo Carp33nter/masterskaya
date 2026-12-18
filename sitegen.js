@@ -2,7 +2,7 @@
 'use strict';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function page(title,body,name,prefix=''){
-return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' — '+esc(name)+'</title><link rel="stylesheet" href="'+prefix+'site.css"></head><body><header class="top"><div class="wrap bar"><a class="brand" href="'+prefix+'index.html"><span class="mark">⚒</span>'+esc(name)+'</a><nav class="nav"><a href="'+prefix+'index.html">Главная</a><a href="'+prefix+'index.html#posts">Публикации</a></nav></div></header><main class="wrap">'+body+'</main><footer class="footer"><div class="wrap">'+esc(name)+' · Блог об инструменте · <a class="back" href="'+prefix+'editor.html">Редактор</a></div></footer></body></html>';
+return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' — '+esc(name)+'</title><link rel="stylesheet" href="'+prefix+'site.css"></head><body><header class="top"><div class="wrap bar"><a class="brand" href="'+prefix+'index.html"><span class="mark">⚒</span>'+esc(name)+'</a><nav class="nav"><a href="'+prefix+'index.html">Главная</a><a href="'+prefix+'index.html#posts">Публикации</a></nav></div></header><main class="wrap">'+body+'</main><footer class="footer"><div class="wrap">'+esc(name)+' · Блог об инструменте</div></footer></body></html>';
 }
 function picture(src,alt,more=''){return '<img src="'+esc(src)+'" alt="'+esc(alt)+'" '+more+'>'}
 function build(data){
